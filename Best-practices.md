@@ -7,16 +7,47 @@ The testing client sprovide a lot of rules and clients for using one or multiple
 
 If it looks like there might be a client action in the testing clients, use that.
 
+## Junit rules
+* Use and compose the provided Junit rules. They're great! Like the [CQAuthorPublishClassRule](https://git.corp.adobe.com/CQ/cq-testing-clients/blob/master/src/main/java/com/adobe/cq/testing/junit/rules/CQAuthorPublishClassRule.java)
+* Try to avoid the `TestBase` parent class pattern. Anything you can do with parent classes and more, you can do with Junit Rules. Chaining rules looks like this:
+
+```java
+public class BaseTestClassRule implements TestRule {
+
+    public BaseTestClassRule() {
+        super();
+        cqClassRule = new CQClassRule();
+        author1Rule = ClassRuleUtils.newInstanceRule(true).withRunMode("author");
+        author2Rule = ClassRuleUtils.newInstanceRule(true).withRunMode("author");
+        publishRule = ClassRuleUtils.newInstanceRule(true).withRunMode("publish");
+        defaultReplicationAgentsRule = new DefaultReplicationAgents(author1Rule, publishRule);
+        ruleChain = RuleChain.outerRule(cqClassRule)
+                .around(author1Rule)
+                .around(author2Rule)
+                .around(publishRule)
+                .around(defaultReplicationAgentsRule);
+    }
+	
+	[...]    
+
+    @Override
+    public Statement apply(Statement base, Description description) {
+        return ruleChain.apply(base, description);
+    }
+}
+``` 
+* Then, instead of extending a `BaseTest` class, apply a `BaseTestClassRule `
+
 ## Don't copy/paste code
 If you find yourself performing a certain action more than once, put that in a utility class or a custom client - they provide a lot of goodies.
 
 ## Try avoiding raw HTTP requests
 Try to use the most top-level clients and utilities provided by the framework - they provide a lot of stuff out-of-the-box (e.g. pointing to the topology under test, authentication, sharing the cookie store, timeouts, etc.)
 
-Avoid using things like `HttpGet` directly and use `SlingClient#doGet`.
+Avoid using things like `HttpGet` directly and use [AbstractSlingClient#doGet](https://github.com/apache/sling-org-apache-sling-testing-clients/blob/master/src/main/java/org/apache/sling/testing/clients/AbstractSlingClient.java#L492).
 
 ## Waiting for resources (polling)
-As a rule of thumb, you should never use `System.sleep()`. Always use `AbstractPoller` or better yet, the newer `Polling` class for trying the action until it returns the expected result.
+As a rule of thumb, you should never use `System.sleep()`. Always use `AbstractPoller` or better yet, the newer [Polling](https://github.com/apache/sling-org-apache-sling-testing-clients/blob/master/src/main/java/org/apache/sling/testing/clients/util/poller/Polling.java) class for trying the action until it returns the expected result.
 
 ## Content paths and scoping
 Always use a specific name-spaced paths. E.g. add `tst-` prefix to all the resources created. You will later be able to easily identify and clean the generated content
@@ -24,11 +55,11 @@ Always use a specific name-spaced paths. E.g. add `tst-` prefix to all the resou
 ## Always clean up in the tests
 Make sure tests don't leave side-effects behind. For example:
 
-* Use `OsgiInstanceConfig` to set an osgi property and restore it at the end to the original value before the test
-* Use the `Page` resource rule that deletes the page at the end
-* Clean up/ restore in an `@After` or `@AfterClass` anything that was created or changed in the test
+* Use [OsgiInstanceConfig](https://github.com/apache/sling-org-apache-sling-testing-clients/blob/master/src/main/java/org/apache/sling/testing/clients/osgi/OsgiInstanceConfig.java) to set an osgi property and restore it at the end to the original value before the test
+* Use the [Page](https://git.corp.adobe.com/CQ/cq-testing-clients/blob/master/src/main/java/com/adobe/cq/testing/junit/rules/Page.java) resource rule that deletes the page at the end
+* Clean up/ restore in an `@After` or `@AfterClass` anything that was created or changed in the test. Better yet, use a rule (it's like a reusable class that provides _before_ and _after_ )
 
-## _"Permissive setup/ cleanup and strict asserts"_
+## Permissive setup/ cleanup and strict asserts
 
 When writing an end-to-end test, one often times needs to do things like prepare some content or create a user, in order to actually test a certain functionality.
 
@@ -39,5 +70,6 @@ In those cases, obviously separate the setup and cleanup (!) in before/ after me
 
 ## Make your tests fast, but don't assume they run on fast machines
 
-* Use sensible values for `Polling`, based on the expectations.
-* Max one order of magnitude higher timeouts - e.g. expected to create the user async in 100ms, you can poll every 250ms, for max 2.5 seconds.
+* Use sensible values for [Polling](https://github.com/apache/sling-org-apache-sling-testing-clients/blob/master/src/main/java/org/apache/sling/testing/clients/util/poller/Polling.java), based on the expectations.
+* Max one order of magnitude higher timeouts - e.g. expected to create the user async in 100ms, you can poll every _250ms_, for max _2.5 seconds._
+* It's not enough if "it works on my machine". The tests are reused in multiple scenarios, on different types of deployments, with varying resources.

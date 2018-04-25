@@ -73,3 +73,7 @@ In those cases, obviously separate the setup and cleanup (!) in before/ after me
 * Use sensible values for [Polling](https://github.com/apache/sling-org-apache-sling-testing-clients/blob/master/src/main/java/org/apache/sling/testing/clients/util/poller/Polling.java), based on the expectations.
 * Max one order of magnitude higher timeouts - e.g. expected to create the user async in 100ms, you can poll every _250ms_, for max _2.5 seconds._
 * It's not enough if "it works on my machine". The tests are reused in multiple scenarios, on different types of deployments, with varying resources.
+
+## Follow the testing pyramid
+
+The http testing clients are meant for functional/ integrated http tests. They are relatively high on the testing pyramid, under UI tests, but clearly above unit tests. That means the complexity, the execution time and needed resources are quite high. Try covering as much as possible with unit tests and minimal integration tests. Try `the OSGi mocks` or `pax exam`, they're great!

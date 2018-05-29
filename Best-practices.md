@@ -47,7 +47,7 @@ Try to use the most top-level clients and utilities provided by the framework - 
 Avoid using things like `HttpGet` directly and use [AbstractSlingClient#doGet](https://github.com/apache/sling-org-apache-sling-testing-clients/blob/master/src/main/java/org/apache/sling/testing/clients/AbstractSlingClient.java#L492).
 
 ## Waiting for resources (polling)
-As a rule of thumb, you should never use `System.sleep()`. Always use `AbstractPoller` or better yet, the newer [Polling](https://github.com/apache/sling-org-apache-sling-testing-clients/blob/master/src/main/java/org/apache/sling/testing/clients/util/poller/Polling.java) class for trying the action until it returns the expected result.
+As a rule of thumb, you should never use `Thread.sleep()`. Always use `AbstractPoller` or better yet, the newer [Polling](https://github.com/apache/sling-org-apache-sling-testing-clients/blob/master/src/main/java/org/apache/sling/testing/clients/util/poller/Polling.java) class for trying the action until it returns the expected result.
 
 ## Content paths and scoping
 Always use a specific name-spaced paths. E.g. add `tst-` prefix to all the resources created. You will later be able to easily identify and clean the generated content
@@ -77,3 +77,11 @@ In those cases, obviously separate the setup and cleanup (!) in before/ after me
 ## Follow the testing pyramid
 
 The http testing clients are meant for functional/ integrated http tests. They are relatively high on the testing pyramid, under UI tests, but clearly above unit tests. That means the complexity, the execution time and needed resources are quite high. Try covering as much as possible with unit tests and minimal integration tests. Try `the OSGi mocks` or `pax exam`, they're great!
+
+## Never catch `InterruptedException`
+`InterruptedException` is thrown by blocking methods, e.g. `Thread.sleep()` and it's a mechanism to gracefully terminate 
+a program. If this exception is inhibited (catch without rethrow), the program/test will not respect the SIGINT signal 
+(e.g. will not stop at CTRL+C). In corner cases, you might need to catch the exception to allow the method to finish
+the task, but make sure you rethrow it at the end.
+
+Besides this, `throws InterruptedException` is a way to notify the user that the method is blocking (performing a wait).

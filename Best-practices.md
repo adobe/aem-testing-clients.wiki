@@ -86,3 +86,5 @@ the task, but make sure you rethrow it at the end.
 
 Besides this, `throws InterruptedException` is a way to notify the user that the method is blocking (performing a wait).
 
+## Use `fasterxml jackson` library for handling JSONs
+[FasterXML jackson](https://github.com/FasterXML/jackson-core) is embedded in the library's core (up to sling testing clients, see `SlingClient#doGetJson()`), so use it whenever you need to handle json data. This is to avoid the proliferation of json libraries that have the same scope and add up to the final size of the tests jar.

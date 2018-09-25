@@ -88,3 +88,30 @@ Besides this, `throws InterruptedException` is a way to notify the user that the
 
 ## Use `fasterxml jackson` library for handling JSONs
 [FasterXML jackson](https://github.com/FasterXML/jackson-core) is embedded in the library's core (up to sling testing clients, see `SlingClient#doGetJson()`), so use it whenever you need to handle json data. This is to avoid the proliferation of json libraries that have the same scope and add up to the final size of the tests jar.
+
+## Convert paths to urls and vice-versa using `SlingClient` methods
+Converting a path an absolute url is very sensitive, since you have to take care of trailing slashes, context paths, encoding, http scheme and other subtleties. The rule of thumb is that you should never build the url or extract the path manually in the test, but instead use the helper methods `SlingClient#getPath()` and `SlingClient#getUrl()`.
+
+Common cases where you would use this:
+### I have a (resource) path and I need the absolute url
+* Use `SlingClient#getUrl(String path)`
+* There's also a variant that accepts url parameters: `getUrl(String path, List<NameValuePair> parameters)`
+* Most methods of the testing clients work with paths, you should not use this only when using the url in external systems
+
+```java
+String myPath = "/content/my/path";
+SlingClient client = new SlingClient("http://localhost:4502/custom/", "user", "pass";
+URI absoluteUrl = client.getUrl(myPath);
+// absoluteUrl = "http://localhost:4502/custom/content/my/path"
+```
+
+### I have an absolute url and I need to extract the resource path
+* Use `SlingClient#getPath(String url)`
+* The returned path is not identical to `URI.getPath`, SlingClient it's aware of and extracts the context path
+
+```java
+String myUrl = "http://localhost:4502/custom/content/my/path";
+SlingClient client = new SlingClient("http://localhost:4502/custom/", "user", "pass";
+URI path = client.getPath(myUrl);
+// path = "/content/my/path"
+```

@@ -8,8 +8,22 @@ The testing client sprovide a lot of rules and clients for using one or multiple
 If it looks like there might be a client action in the testing clients, use that.
 
 ## Junit rules
-* Use and compose the provided Junit rules. They're great! Like the [CQAuthorPublishClassRule](https://git.corp.adobe.com/CQ/cq-testing-clients/blob/master/src/main/java/com/adobe/cq/testing/junit/rules/CQAuthorPublishClassRule.java)
-* Try to avoid the `TestBase` parent class pattern. Anything you can do with parent classes and more, you can do with Junit Rules. Chaining rules looks like this:
+* Use and compose the provided Junit rules. They're great! Like the [CQAuthorPublishClassRule](https://github.com/adobe/aem-testing-clients/blob/aem-cloud/src/main/java/com/adobe/cq/testing/junit/rules/CQAuthorPublishClassRule.java). Every test class should include the [CQRule](https://github.com/adobe/aem-testing-clients/blob/aem-cloud/src/main/java/com/adobe/cq/testing/junit/rules/CQRule.java) at method level and [CQClassRule](https://github.com/adobe/aem-testing-clients/blob/aem-cloud/src/main/java/com/adobe/cq/testing/junit/rules/CQClassRule.java) (or a derivative) at class level, to leverage some very useful, out-of-the-box functionalities, like [test filtering](https://github.com/apache/sling-org-apache-sling-testing-rules/blob/master/src/main/java/org/apache/sling/testing/junit/rules/FilterRule.java)
+
+```java
+public class MyfeatureIT {
+   @ClassRule
+    public static CQAuthorClassRule cqBaseClassRule = new CQAuthorClassRule();
+
+    @Rule
+    public CQRule cqBaseRule = new CQRule(cqBaseClassRule.authorRule);
+    
+    [...] 
+}
+```
+If ordering is needed, create a new chain rule that includes one of these (see example below).
+
+* Avoid the `TestBase` parent class pattern, i.e. do not have test classes extending from a common base class. Anything you can do with parent classes and more, you can do with Junit Rules. Chaining rules looks like this:
 
 ```java
 public class BaseTestClassRule implements TestRule {
@@ -20,12 +34,10 @@ public class BaseTestClassRule implements TestRule {
         author1Rule = ClassRuleUtils.newInstanceRule(true).withRunMode("author");
         author2Rule = ClassRuleUtils.newInstanceRule(true).withRunMode("author");
         publishRule = ClassRuleUtils.newInstanceRule(true).withRunMode("publish");
-        defaultReplicationAgentsRule = new DefaultReplicationAgents(author1Rule, publishRule);
         ruleChain = RuleChain.outerRule(cqClassRule)
                 .around(author1Rule)
                 .around(author2Rule)
-                .around(publishRule)
-                .around(defaultReplicationAgentsRule);
+                .around(publishRule);
     }
 	
 	[...]    
@@ -36,7 +48,8 @@ public class BaseTestClassRule implements TestRule {
     }
 }
 ``` 
-* Then, instead of extending a `BaseTest` class, apply a `BaseTestClassRule `
+
+Then, instead of extending a `BaseTest` class, apply a `BaseTestClassRule `
 
 ## Don't copy/paste code
 If you find yourself performing a certain action more than once, put that in a utility class or a custom client - they provide a lot of goodies.

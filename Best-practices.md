@@ -51,8 +51,8 @@ public class BaseTestClassRule implements TestRule {
 
 Then, instead of extending a `BaseTest` class, apply a `BaseTestClassRule `
 
-## Don't copy/paste code
-If you find yourself performing a certain action more than once, put that in a utility class or a custom client - they provide a lot of goodies.
+## Use the `ExtendedClient` pattern
+If you find yourself performing a certain action more than once, put that in [a custom client](https://github.com/apache/sling-org-apache-sling-testing-clients/#-how-to-extend-slingclient). This is the best way to write reusable code for your application since extending from `SlingClient` provides a lot of value (the whole framework is built around this concept). The best example of an extended client is [CQClient](https://github.com/adobe/aem-testing-clients/blob/aem-cloud/src/main/java/com/adobe/cq/testing/client/CQClient.java) which leverages all the benefits of `SlingClient` and adds extra AEM-specific methods. If you feel a full blown client is overkill, you can create a simple utility class, but you should avoid as much as possible copy-pasting.
 
 ## Try avoiding raw HTTP requests
 Try to use the most top-level clients and utilities provided by the framework - they provide a lot of stuff out-of-the-box (e.g. pointing to the topology under test, authentication, sharing the cookie store, timeouts, etc.)
